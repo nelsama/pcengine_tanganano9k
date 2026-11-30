@@ -92,8 +92,20 @@ El timer no se retrasa con los fallos.
   colores mal. La siguiente lo muestra bien, pero se desconoce la causa (colocación de la
   lógica o carga puntual). De paso se corrigió en `vdc.vhd` que una ventana más larga que la
   línea perdiera la línea siguiente. Si reaparece al recompilar, compara con un bitstream bueno.
-- UART: registros del VDC, `HSW`, `HDS`, `HDW.VDS`, y `LOCK` (consola y HDMI enganchados).
+- UART (COM3, 115200), unas 5 líneas por segundo: `PC` dirección física de la instrucción
+  en curso (sirve para ver dónde se atasca un juego), `P` flags, `M` máscara e `I` peticiones de
+  interrupción, `RCR` registro de raster del VDC y `CO` veces que raster y VBlank coincidieron.
 - Recursos: 62 % de lógica, 79 % de CLS, 24 de 26 BSRAM, 0 violaciones de timing.
+
+## Compatibilidad
+
+- Probados en la placa: Street Fighter II y Air Zonk, entre otros.
+- **Air Zonk** se quedaba quieto al empezar a volar (solo avanzaba el scroll): su interrupción
+  lee el estado del VDC una vez y solo atiende el raster si está, y si el raster caía en la
+  primera línea de VBlank los dos avisos llegaban juntos y el VBlank se perdía. Ahora, como en
+  la consola real, VBlank va primero y el raster 384 ciclos después (`vdc.vhd`).
+- No funcionan los juegos de **SuperGrafx** (segundo VDC, VPC y 32 KB de RAM), aunque tengan
+  extensión `.pce`; por ejemplo Ghouls 'n Ghosts (Daimakaimura, CRC `B486A8ED`). Tampoco los de CD.
 
 ## Partidas guardadas
 

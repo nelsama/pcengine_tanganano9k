@@ -34,7 +34,8 @@ entity cpu_sys is
     p_addr     : out std_logic_vector(21 downto 0);
     p_len      : out std_logic_vector(6 downto 0);
     p_dout     : in  std_logic_vector(15 downto 0);
-    p_rvalid, p_busy : in std_logic
+    p_rvalid, p_busy : in std_logic;
+    dbg_o      : out std_logic_vector(39 downto 0)   -- opcode address, P, mask, irq
   );
 end entity;
 
@@ -204,6 +205,14 @@ begin
       end if;
       if rst = '1' then
         ten <= '0'; tirq <= '0'; mask <= "000"; pad_o <= "00"; iobuf <= x"00";
+      end if;
+    end if;
+  end process;
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      if sync = '1' and ce = '1' then
+        dbg_o <= "000" & addr & dbg(15 downto 8) & '0' & mask & '0' & tirq & irq1 & '0';
       end if;
     end if;
   end process;

@@ -32,6 +32,7 @@ entity pce_core is
     locked     : out std_logic;
     miss       : out std_logic;
     dbg        : out std_logic_vector(31 downto 0);
+    cdbg       : out std_logic_vector(39 downto 0);
     p0_read    : out std_logic;
     p0_addr    : out std_logic_vector(21 downto 0);
     p0_len     : out std_logic_vector(6 downto 0);
@@ -66,7 +67,7 @@ begin
       vdc_din => vdc_q, vce_din => vce_q, vdc_busy => vbusy, rom_mask => rom_mask, rom_mode => rom_mode,
       menu => menu_i, cart_cs => cart_cs, cart_din => cart_q, bram_wr => bram_wr, miss => miss,
       memclk => memclk, p_read => p0_read, p_addr => p0_addr, p_len => p0_len, p_dout => p0_dout,
-      p_rvalid => p0_rvalid, p_busy => p0_busy);
+      p_rvalid => p0_rvalid, p_busy => p0_busy, dbg_o => cdbg);
   psg_cs <= psg_sel;
   u_psg : entity work.psg
     port map (clk => clk, reset => reset, cs => psg_sel, wr => wr, a => ba(3 downto 0), din => bd,

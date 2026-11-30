@@ -74,6 +74,8 @@ architecture rtl of vdc is
   signal yoff : unsigned(8 downto 0) := (others => '0');
   signal ended, disp, lact, nact, bgon, spon, first_l : std_logic := '0';
   signal ev_end : std_logic;
+  signal rr_dly : unsigned(8 downto 0) := (others => '0');   -- raster flag after the vblank one
+  signal ncoin  : unsigned(15 downto 0) := (others => '0');
   signal newchr : std_logic := '0';
   signal vbl  : std_logic := '1';
   signal dx   : unsigned(9 downto 0) := (others => '0');
@@ -163,7 +165,7 @@ begin
   with cr(12 downto 11) select inc <=
     x"01" when "00", x"20" when "01", x"40" when "10", x"80" when others;
 
-  dbg <= "000" & std_logic_vector(hsw) & '0' & std_logic_vector(hds) & '0' & std_logic_vector(hdw) & std_logic_vector(vds);
+  dbg <= "000000" & std_logic_vector(rcr) & std_logic_vector(ncoin);
   irq <= f_cr or f_or or f_rr or f_ds or f_dv or f_vd;
   busy <= a(1) and (wpend or rpend);
   process(all)
@@ -255,6 +257,10 @@ begin
         end if;
       end if;
 
+      if rr_dly /= 0 then
+        rr_dly <= rr_dly - 1;
+        if rr_dly = 1 and cr(2) = '1' then f_rr <= '1'; end if;
+      end if;
       ------------------------------------------------------------------ line timing
       newchr <= '0';
       if dot = '1' then
@@ -272,7 +278,13 @@ begin
       if ev_end = '1' then
         ended <= not eol; disp <= '0';                  -- eol: window longer than the line
         rc <= nrc;
-        if nrc = rcr and cr(2) = '1' then f_rr <= '1'; end if;
+        -- on real hardware the vblank flag comes first and the raster one some 300 clk
+        -- later: games that read the status once (Air Zonk) would lose vblank otherwise
+        if nrc = rcr and cr(2) = '1' then
+          if nact = '1' and (line = vend(8 downto 0) or line = 261) then
+            rr_dly <= to_unsigned(384, 9); ncoin <= ncoin + 1;
+          else f_rr <= '1'; end if;
+        end if;
         if nl = vstart then nact <= '1'; first_l <= '1'; vbl <= '0'; end if;
         if nact = '1' and (line = vend(8 downto 0) or line = 261) then
           nact <= '0';
