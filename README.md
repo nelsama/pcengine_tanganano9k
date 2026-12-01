@@ -114,6 +114,9 @@ El timer no se retrasa con los fallos.
 - No funcionan los juegos de **SuperGrafx** (segundo VDC, VPC y 32 KB de RAM), aunque tengan
   extensión `.pce`; por ejemplo Ghouls 'n Ghosts (Daimakaimura, CRC `B486A8ED`) y 1941 Counter
   Attack (`8C4588E2`). Tampoco los de CD.
+- **Populous** tampoco: es el único HuCard con 32 KB de RAM propia (bancos `$40`-`$43`, firma
+  `POPULOUS` en `$1F26`). No queda memoria interna libre y en la PSRAM habría que compartir el
+  chip de la VRAM con la CPU; se decidió no hacerlo.
 
 ## Partidas guardadas
 
