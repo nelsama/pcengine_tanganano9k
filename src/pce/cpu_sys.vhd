@@ -35,7 +35,11 @@ entity cpu_sys is
     p_len      : out std_logic_vector(6 downto 0);
     p_dout     : in  std_logic_vector(15 downto 0);
     p_rvalid, p_busy : in std_logic;
-    dbg_o      : out std_logic_vector(39 downto 0)   -- opcode address, P, mask, irq
+    dbg_o      : out std_logic_vector(39 downto 0);  -- opcode address, P, mask, irq
+    -- debug trace: the last 512 jumps (opcode address & P), frozen by the first BRK
+    tr_k       : in  std_logic_vector(8 downto 0);   -- 0 = oldest
+    tr_q       : out std_logic_vector(31 downto 0);
+    tr_frz     : out std_logic
   );
 end entity;
 
@@ -55,6 +59,11 @@ architecture rtl of cpu_sys is
   signal s_bram, bram_we, bram_en : std_logic := '0';
   signal q_menu : std_logic_vector(7 downto 0);
   signal sf2  : std_logic_vector(1 downto 0) := "00";
+  signal tr_we, frz : std_logic := '0';
+  signal tr_d : std_logic_vector(31 downto 0);
+  signal wp   : unsigned(8 downto 0) := (others => '0');
+  signal pa   : unsigned(20 downto 0) := (others => '0');
+  signal la   : std_logic_vector(20 downto 0) := (others => '0');
   component menu_rom is
     port (clk : in std_logic; a : in std_logic_vector(13 downto 0); q : out std_logic_vector(7 downto 0));
   end component;
@@ -216,6 +225,29 @@ begin
       end if;
     end if;
   end process;
+  process(clk)
+    variable d : unsigned(20 downto 0);
+  begin
+    if rising_edge(clk) then
+      tr_we <= '0';
+      if sync = '1' and ce = '1' and frz = '0' then
+        pa <= unsigned(addr);
+        d := unsigned(addr) - pa;
+        if (d = 0 or d > 7) and addr /= la then
+          tr_we <= '1'; tr_d <= "000" & addr & dbg(15 downto 8); la <= addr;
+        end if;
+        if din = x"00" and menu = '0' then
+          frz <= '1';
+          tr_we <= '1'; tr_d <= "000" & addr & dbg(15 downto 8);
+        end if;
+      end if;
+      if tr_we = '1' then wp <= wp + 1; end if;
+      if menu = '1' then frz <= '0'; end if;
+    end if;
+  end process;
+  u_tr : entity work.sdp_ram generic map (9, 32)
+    port map (clk, tr_we, std_logic_vector(wp), tr_d, clk, std_logic_vector(wp + unsigned(tr_k)), tr_q);
+  tr_frz <= frz;
   irq <= (tirq and not mask(2)) & (irq1 and not mask(1)) & '0';
 
   process(all)

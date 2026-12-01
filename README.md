@@ -92,20 +92,28 @@ El timer no se retrasa con los fallos.
   colores mal. La siguiente lo muestra bien, pero se desconoce la causa (colocación de la
   lógica o carga puntual). De paso se corrigió en `vdc.vhd` que una ventana más larga que la
   línea perdiera la línea siguiente. Si reaparece al recompilar, compara con un bitstream bueno.
-- UART (COM3, 115200), unas 5 líneas por segundo: `PC` dirección física de la instrucción
-  en curso (sirve para ver dónde se atasca un juego), `P` flags, `M` máscara e `I` peticiones de
-  interrupción, `RCR` registro de raster del VDC y `CO` veces que raster y VBlank coincidieron.
-- Recursos: 62 % de lógica, 79 % de CLS, 24 de 26 BSRAM, 0 violaciones de timing.
+- UART (COM3, 115200), unas 80 líneas por segundo, `PC=… I=… F=… T=… A=… P=…`:
+  - `PC` dirección física (21 bits) de la instrucción en curso; `I` peticiones de interrupción.
+  - Caja negra: los últimos 512 saltos de la CPU (dirección física y flags `P`), que se congela
+    con el primer `BRK` de un juego (`F=1`). `T` es la posición (000 = el más antiguo) y `A`/`P`
+    la entrada; tras 512 líneas vuelve a empezar. Sirve para ver cómo llega un juego a colgarse.
+  - Usa 1 BSRAM (25 de 26).
+- Recursos: 63 % de lógica, 82 % de CLS, 25 de 26 BSRAM, 0 violaciones de timing.
 
 ## Compatibilidad
 
-- Probados en la placa: Street Fighter II y Air Zonk, entre otros.
+- Probados en la placa: Street Fighter II, Air Zonk y After Burner II, entre otros.
 - **Air Zonk** se quedaba quieto al empezar a volar (solo avanzaba el scroll): su interrupción
   lee el estado del VDC una vez y solo atiende el raster si está, y si el raster caía en la
   primera línea de VBlank los dos avisos llegaban juntos y el VBlank se perdía. Ahora, como en
   la consola real, VBlank va primero y el raster 384 ciclos después (`vdc.vhd`).
+- **After Burner II** se colgaba al empezar a volar: la rutina del temporizador reactiva el
+  temporizador justo antes de confirmar su aviso; la CPU decidía atender la interrupción con la
+  petición del ciclo anterior, pero el vector lo elegía con la actual, ya borrada, y caía en el
+  de IRQ2 (un `BRK` en bucle en ese juego). Ahora solo la atiende si sigue activa (`huc6280.vhd`).
 - No funcionan los juegos de **SuperGrafx** (segundo VDC, VPC y 32 KB de RAM), aunque tengan
-  extensión `.pce`; por ejemplo Ghouls 'n Ghosts (Daimakaimura, CRC `B486A8ED`). Tampoco los de CD.
+  extensión `.pce`; por ejemplo Ghouls 'n Ghosts (Daimakaimura, CRC `B486A8ED`) y 1941 Counter
+  Attack (`8C4588E2`). Tampoco los de CD.
 
 ## Partidas guardadas
 

@@ -412,9 +412,12 @@ begin
         case s is
           when F =>
             tnow <= ft;
-            isirq <= pend;
+            -- the request seen one cycle ago must still be there: if the last cycle
+            -- acknowledged it (After Burner II), fetch the opcode, do not take the
+            -- IRQ2 vector
+            isirq <= pend and (irq(0) or irq(1) or irq(2));
             vec <= "00";
-            if pend = '1' then
+            if pend = '1' and (irq(0) or irq(1) or irq(2)) = '1' then
               ir <= x"00";
               if irq(2) = '1' then vec <= "10";
               elsif irq(1) = '1' then vec <= "01"; end if;

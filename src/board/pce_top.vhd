@@ -89,6 +89,9 @@ architecture rtl of pce_top is
   signal lk : std_logic_vector(1 downto 0) := "00";
   signal vdbg : std_logic_vector(31 downto 0);
   signal cdbg : std_logic_vector(39 downto 0);
+  signal tr_k : unsigned(8 downto 0) := (others => '0');
+  signal tr_q : std_logic_vector(31 downto 0);
+  signal tr_frz : std_logic;
   signal al, ar : signed(15 downto 0);
   signal ul, ur : unsigned(15 downto 0) := x"8000";
   signal dl, dr : unsigned(16 downto 0) := (others => '0');
@@ -166,6 +169,7 @@ begin
       pad <= p1(7 downto 4) & (p1(3) and not p1(1)) & (p1(2) and not p1(0))
              & (p1(1) and not p1(3)) & (p1(0) and not p1(2));
       beat <= beat + 1;
+      if beat(17 downto 0) = "100000000000000000" then tr_k <= tr_k + 1; end if;
     end if;
   end process;
   k <= "0000" when po(1) = '1' else not pad(3 downto 0) when po(0) = '1' else not pad(7 downto 4);
@@ -173,7 +177,7 @@ begin
     port map (clk => clk, hard => hard, to_menu => to_menu, mem_rdy => run2, menu => menu, loading => loading,
       sd_sck => sd_sck, sd_cmd => sd_cmd, sd_cs => sd_cs, sd_dat0 => sd_dat0, pw_t => pw_t, pw_a => pw_a, pw_d => pw_d,
       memclk => memclk, pad => k, pad_o => po, psg_cs => psg_cs, b_wr => b_wr, b_addr => b_addr, b_dout => b_dout, audio_l => al, audio_r => ar,
-      pix_we => pix_we, pix_addr => pix_a, pix_color => pix_c, pix_div => pix_d, frame_t => frame_t, line_t => line_t, line_f => line_f, locked => locked, miss => miss, dbg => vdbg, cdbg => cdbg,
+      pix_we => pix_we, pix_addr => pix_a, pix_color => pix_c, pix_div => pix_d, frame_t => frame_t, line_t => line_t, line_f => line_f, locked => locked, miss => miss, dbg => vdbg, cdbg => cdbg, tr_k => std_logic_vector(tr_k), tr_q => tr_q, tr_frz => tr_frz,
       p0_read => r0, p0_addr => a0, p0_len => l0, p0_dout => q0, p0_rvalid => v0, p0_busy => b0,
       p1_read => r1, p1_write => w1, p1_addr => a1, p1_len => l1, p1_din => d1, p1_dout => q1,
       p1_rvalid => v1, p1_busy => b1);
@@ -203,8 +207,8 @@ begin
     end if;
   end process;
   u_uart : entity work.uart_report
-    generic map (TPL => "PC=###### P=## M=# I=# RCR=#### CO=####" & CR & LF, NNIB => 18, CLKS_PER_BIT => 188, PERIOD_BITS => 20)
-    port map (clk => clk, snap => cdbg & vdbg, tx => uart_tx);
+    generic map (TPL => "PC=###### I=# F=# T=### A=###### P=##" & CR & LF, NNIB => 19, CLKS_PER_BIT => 188, PERIOD_BITS => 18)
+    port map (clk => clk, snap => cdbg(39 downto 16) & cdbg(3 downto 0) & "000" & tr_frz & "000" & std_logic_vector(tr_k) & tr_q(31 downto 8) & tr_q(7 downto 0), tx => uart_tx);
 
   -- x 2 with saturation, first-order sigma-delta DAC
   process(clk)
